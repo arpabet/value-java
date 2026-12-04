@@ -2,6 +2,8 @@ module go.arpabet.com/value-java/conformance
 
 go 1.25.0
 
+toolchain go1.27.1
+
 require (
 	github.com/shopspring/decimal v1.4.0
 	go.arpabet.com/value v1.6.2

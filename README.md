@@ -350,7 +350,9 @@ and sign the MessagePack bytes.
 `jsonify()` is JSON for every value, which value-rpc's JSON wire codec relies
 on: a character that is not printable is escaped, a byte that is not UTF-8 is
 written as U+FFFD, and a double that is NaN or infinite is `null`. It does not
-tell every kind apart, as `toJson` does.
+tell every kind apart, as `toJson` does. What is printable is decided by Go's
+Unicode tables (of Go 1.27, Unicode 17.0), carried in the library, so the text
+is the same on every JDK and Android release.
 
 ## Untrusted input
 
@@ -448,13 +450,16 @@ What is checked, by `./gradlew build`:
 * **The conformance vectors** of the format (`testdata/canonical.json` of the
   Go repository, copied unchanged): bytes, decoding, text and canonical JSON.
 * **A golden corpus written by the Go implementation** (`conformance/`, about
-  13,000 cases in `src/test/resources/golden`): for canonical, non-canonical,
+  14,000 cases in `src/test/resources/golden`): for canonical, non-canonical,
   mutated and random bytes, what Go decodes, re-encodes and renders (both JSON
   modes, `String()`, `Jsonify`); JSON texts and what they parse to; the
   shortest text of doubles and floats; timestamps both ways; every number
   conversion, exact and wrapping; base64; the typed getters; and structs
   through `Marshal`, `SignBytes` and `PackStruct`, with twins of the Go
   structs on this side.
+* **The quoting of text**, against Go's own tables: which characters
+  `strconv.IsPrint` calls printable, for every character of Unicode, and
+  texts from every plane as `Jsonify` quotes them.
 * **Sealing**, against `golang.org/x/crypto`: X25519 (with the points of small
   order and the encodings above the modulus), HSalsa20, Poly1305, and boxes of
   every length around a block, also to the public keys that are nobody's. Go's
@@ -498,8 +503,7 @@ Where the two differ, on purpose:
 * **A map read from foreign bytes** that repeats a key keeps the repeats in
   the order they came in; Go's order for more than 12 entries is an accident
   of its sort. A key that is itself a list or a map becomes the text of its
-  rendering, which quotes text by the Unicode tables of the runtime, as Go's
-  does by those of the Go release. A canonical writer produces neither.
+  rendering. A canonical writer produces neither.
 * **A sparse list index is an `int`.** With the collection limit disabled, an
   integer key of 2^31 or more is a map key.
 * **A double outside the range of a long** converts to the nearest long;

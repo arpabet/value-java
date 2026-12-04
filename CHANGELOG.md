@@ -6,7 +6,42 @@ All notable changes to this project are documented here. The format is based on
 
 ## Unreleased
 
-Nothing yet.
+`jsonify()` quotes text by Go's Unicode tables, whatever the JDK.
+
+### Fixed
+
+- **`jsonify()` escaped characters that Go writes as they are.** Whether a
+  character is printable, and so written as it is rather than escaped, was
+  asked of the JDK, whose Unicode tables are of another version on every JDK
+  and Android release: JDK 17 has Unicode 13.0, the Go release the corpus is
+  written by has 17.0. The 15,933 characters assigned in between, such as the
+  emoji 🫠 (U+1FAE0) and every character of the scripts added since, came out
+  as `\uXXXX` escapes where Go writes them as they are, and the text changed
+  with the runtime. The table is now Go's (`GoPrint`, 741 ranges, written by
+  the conformance generator), so `jsonify()` and `toString()` of a list or a
+  map give the text Go gives on every JDK and Android release.
+
+### Added
+
+- Two golden files: `isprint.tsv` (Go's printable characters, checked against
+  the table for every character of Unicode) and `quote.tsv` (texts drawn from
+  every plane, with control characters, characters that are not printable and
+  bytes that are not UTF-8, quoted as a value and as a map key). The rest of
+  the corpus keeps to characters that every Unicode version classifies alike,
+  and did not reach these.
+- The generator names its Go toolchain (`toolchain go1.27.1` in
+  `conformance/go.mod`), since the table is a matter of the Go release:
+  `go run . -java-table ../src/main/java/com/arpabet/value/GoPrint.java`
+  writes it again for another.
+
+### Compatibility
+
+- The canonical bytes, the lossless JSON and the rest of the golden corpus are
+  untouched. Text escaped before is still JSON for the same characters; it is
+  now written as Go writes it.
+- Checked against the corpus Go v1.7.1 writes, which is the one v1.6.2 wrote:
+  v1.7.1 caches what it parses of struct tags, which `ValueCodec` and
+  `StructCodec` already did.
 
 ## v0.2.0 — 2026-11-24
 

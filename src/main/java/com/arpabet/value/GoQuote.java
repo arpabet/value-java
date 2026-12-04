@@ -18,9 +18,10 @@ package com.arpabet.value;
  * pair; and a byte that is not UTF-8, which has no JSON form, as U+FFFD.
  *
  * <p>Printable means a letter, mark, number, punctuation or symbol of Unicode,
- * or the ASCII space. The tables are those of the running Java, so a character
- * assigned in a Unicode version newer than the runtime knows is escaped here
- * where a newer Go prints it. That rendering is for people and is not
+ * or the ASCII space, as Go's tables have them ({@link GoPrint}, of the Go
+ * release the conformance corpus is written by), not as the running Java's
+ * have them: every JDK and Android release knows another Unicode version, and
+ * the text would change with it. That rendering is for people and is not
  * canonical; the lossless JSON and the bytes do not depend on it.
  */
 final class GoQuote {
@@ -101,37 +102,23 @@ final class GoQuote {
         Hex.append(b, unit);
     }
 
-    /** Go's strconv.IsPrint. */
+    /** Go's strconv.IsPrint: whether the character is in one of the ranges of {@link GoPrint}. */
     static boolean isPrint(int r) {
         if (r < 0x80) {
             return r >= 0x20 && r < 0x7F;
         }
-        switch (Character.getType(r)) {
-            case Character.UPPERCASE_LETTER:
-            case Character.LOWERCASE_LETTER:
-            case Character.TITLECASE_LETTER:
-            case Character.MODIFIER_LETTER:
-            case Character.OTHER_LETTER:
-            case Character.NON_SPACING_MARK:
-            case Character.ENCLOSING_MARK:
-            case Character.COMBINING_SPACING_MARK:
-            case Character.DECIMAL_DIGIT_NUMBER:
-            case Character.LETTER_NUMBER:
-            case Character.OTHER_NUMBER:
-            case Character.CONNECTOR_PUNCTUATION:
-            case Character.DASH_PUNCTUATION:
-            case Character.START_PUNCTUATION:
-            case Character.END_PUNCTUATION:
-            case Character.INITIAL_QUOTE_PUNCTUATION:
-            case Character.FINAL_QUOTE_PUNCTUATION:
-            case Character.OTHER_PUNCTUATION:
-            case Character.MATH_SYMBOL:
-            case Character.CURRENCY_SYMBOL:
-            case Character.MODIFIER_SYMBOL:
-            case Character.OTHER_SYMBOL:
-                return true;
-            default:
-                return false;
+        final int[] ranges = GoPrint.RANGES;
+        // The last range whose first character is not above r.
+        int lo = 0;
+        int hi = ranges.length / 2 - 1;
+        while (lo < hi) {
+            final int mid = (lo + hi + 1) >>> 1;
+            if (ranges[2 * mid] <= r) {
+                lo = mid;
+            } else {
+                hi = mid - 1;
+            }
         }
+        return ranges[2 * lo] <= r && r <= ranges[2 * lo + 1];
     }
 }

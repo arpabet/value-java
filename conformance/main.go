@@ -40,7 +40,12 @@ func main() {
 	out := flag.String("out", "../src/test/resources/golden", "directory to write the golden files to")
 	scale := flag.Int("scale", 1, "multiplies the size of the corpus")
 	seed := flag.Int64("seed", 20261118, "seed of the corpus")
+	javaTable := flag.String("java-table", "", "write the Java table of printable characters (GoPrint.java) to this file, and nothing else")
 	flag.Parse()
+	if *javaTable != "" {
+		writeJavaTable(*javaTable)
+		return
+	}
 	rng = rand.New(rand.NewSource(*seed))
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		panic(err)
@@ -56,11 +61,13 @@ func main() {
 	write(*out, "parse.tsv", parseFile(n))
 	write(*out, "base64.tsv", base64File(n))
 	write(*out, "codec.tsv", codecFile())
-	// These two draw from sources of their own, so that the files above stay
-	// as they are when these change.
+	// These draw from sources of their own, so that the files above stay as
+	// they are when these change.
 	write(*out, "seal.tsv", sealFile(*seed, n))
 	write(*out, "legacy.tsv", legacyFile(*seed, n))
 	write(*out, "settings.tsv", settingsFile(*seed, n))
+	write(*out, "isprint.tsv", isprintFile())
+	write(*out, "quote.tsv", quoteFile(*seed, n))
 }
 
 func write(dir, name string, lines []string) {

@@ -80,11 +80,13 @@ jobs:
         working-directory: conformance
         run: |
           go vet ./...
+          go version
           go run .
-          if [ -n "$(git status --porcelain -- ../src/test/resources/golden)" ]; then
-            git status --short -- ../src/test/resources/golden
-            git diff --stat -- ../src/test/resources/golden
-            echo "::error::the golden corpus is not what the generator writes: run 'cd conformance && go run .' and commit the result"
+          go run . -java-table ../src/main/java/com/arpabet/value/GoPrint.java
+          if [ -n "$(git status --porcelain -- ../src/test/resources/golden ../src/main/java/com/arpabet/value/GoPrint.java)" ]; then
+            git status --short -- ../src/test/resources/golden ../src/main/java/com/arpabet/value/GoPrint.java
+            git diff --stat -- ../src/test/resources/golden ../src/main/java/com/arpabet/value/GoPrint.java
+            echo "::error::the golden corpus or GoPrint.java is not what the generator writes: run 'cd conformance && go run . && go run . -java-table ../src/main/java/com/arpabet/value/GoPrint.java' and commit the result"
             exit 1
           fi
 
